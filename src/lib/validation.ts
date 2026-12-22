@@ -1,3 +1,5 @@
+import { todayISO } from '@/lib/format';
+
 export const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 export const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
 export const VN_PHONE_REGEX = /^(0|\+84)\d{9,10}$/;
@@ -18,6 +20,9 @@ export const VALIDATION_MESSAGES = {
   PROVINCE_REQUIRED: 'Vui lòng chọn tỉnh',
   GENDER_REQUIRED: 'Vui lòng chọn giới tính',
   SCHOOL_REQUIRED: 'Vui lòng nhập tên trường',
+  BIRTHDAY_REQUIRED: 'Vui lòng nhập ngày sinh',
+  BIRTHDAY_INVALID: 'Ngày sinh không hợp lệ',
+  PARENT_PHONE_REQUIRED: 'Vui lòng nhập số điện thoại phụ huynh',
   FACEBOOK_LINK_INVALID: 'Link Facebook không hợp lệ',
 } as const;
 
@@ -36,8 +41,45 @@ export function isValidUrl(value: string): boolean {
   }
 }
 
+/** Học sinh hay dán "facebook.com/ten" không có giao thức — thêm https:// thay vì báo lỗi. */
+export function normalizeFacebookLink(value: string): string {
+  const link = value.trim();
+  return !link || /^https?:\/\//i.test(link) ? link : `https://${link}`;
+}
+
+type ProfileFieldValue = string | number | null | undefined;
+
+/** Các ô học sinh phải điền mới vào học được. Link Facebook để tuỳ chọn. */
+const REQUIRED_STUDENT_FIELDS = [
+  ['fullName', VALIDATION_MESSAGES.FULL_NAME_REQUIRED],
+  ['gender', VALIDATION_MESSAGES.GENDER_REQUIRED],
+  ['provinceId', VALIDATION_MESSAGES.PROVINCE_REQUIRED],
+  ['schoolName', VALIDATION_MESSAGES.SCHOOL_REQUIRED],
+  ['parentPhonenumber', VALIDATION_MESSAGES.PARENT_PHONE_REQUIRED],
+  ['birthday', VALIDATION_MESSAGES.BIRTHDAY_REQUIRED],
+] as const;
+
+/**
+ * Lỗi của ô bắt buộc đầu tiên còn thiếu, null = đã đủ. Dùng chung cho hồ sơ từ BE
+ * (null = chưa có) lẫn form ('' = chưa điền), để popup và luật lưu không lệch nhau.
+ * undefined = BE bản cũ không có trường đó → bỏ qua: bắt điền thứ BE không lưu được
+ * thì cả lớp kẹt ở popup.
+ */
+export function missingStudentField(
+  values: Partial<Record<(typeof REQUIRED_STUDENT_FIELDS)[number][0], ProfileFieldValue>>,
+): string | null {
+  const missing = REQUIRED_STUDENT_FIELDS.find(([key]) => {
+    const value = values[key];
+    return value !== undefined && String(value ?? '').trim() === '';
+  });
+  return missing ? missing[1] : null;
+}
+
+export const BIRTHDAY_MIN = '1900-01-01';
+
 export function validateProfileContact(values: {
   fullName: string;
+  birthday: string;
   parentPhonenumber: string;
   facebookLink: string;
 }): string | null {
@@ -48,7 +90,11 @@ export function validateProfileContact(values: {
   if (phone && !VN_PHONE_REGEX.test(phone)) {
     return VALIDATION_MESSAGES.PHONE_INVALID;
   }
-  const facebookLink = values.facebookLink.trim();
+  // Gõ tay ô ngày dễ ra năm "0009" hoặc năm tương lai — vẫn là ngày hợp lệ với trình duyệt.
+  if (values.birthday && (values.birthday < BIRTHDAY_MIN || values.birthday > todayISO())) {
+    return VALIDATION_MESSAGES.BIRTHDAY_INVALID;
+  }
+  const facebookLink = normalizeFacebookLink(values.facebookLink);
   if (facebookLink && !isValidUrl(facebookLink)) {
     return VALIDATION_MESSAGES.FACEBOOK_LINK_INVALID;
   }

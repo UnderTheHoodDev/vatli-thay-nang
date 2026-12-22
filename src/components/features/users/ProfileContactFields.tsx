@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/select';
 import ProvinceCombobox from './ProvinceCombobox';
 import { GENDER_OPTIONS } from '@/lib/constants';
+import { todayISO } from '@/lib/format';
+import { BIRTHDAY_MIN } from '@/lib/validation';
 import type { Gender, Province } from '@/types/auth';
 
 export interface ProfileContactValues {
@@ -20,6 +22,8 @@ export interface ProfileContactValues {
   schoolName: string;
   parentPhonenumber: string;
   facebookLink: string;
+  /** YYYY-MM-DD, '' = chưa có. */
+  birthday: string;
 }
 
 interface Props {
@@ -28,6 +32,8 @@ interface Props {
   provinces: Province[];
   disabled?: boolean;
   idPrefix: string;
+  /** Đánh dấu * các ô học sinh bắt buộc điền (xem missingStudentField). */
+  markRequired?: boolean;
 }
 
 export default function ProfileContactFields({
@@ -36,11 +42,13 @@ export default function ProfileContactFields({
   provinces,
   disabled,
   idPrefix,
+  markRequired,
 }: Props) {
+  const star = markRequired && <span className="text-destructive"> *</span>;
   return (
     <>
       <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}fullName`}>Họ và tên</Label>
+        <Label htmlFor={`${idPrefix}fullName`}>Họ và tên{star}</Label>
         <Input
           id={`${idPrefix}fullName`}
           value={values.fullName}
@@ -49,9 +57,9 @@ export default function ProfileContactFields({
         />
       </div>
       <div className="space-y-1.5">
-        <Label>Giới tính</Label>
+        <Label>Giới tính{star}</Label>
         <Select
-          value={values.gender || undefined}
+          value={values.gender}
           onValueChange={(v) => onChange('gender', v as Gender)}
           disabled={disabled}
         >
@@ -68,7 +76,7 @@ export default function ProfileContactFields({
         </Select>
       </div>
       <div className="space-y-1.5">
-        <Label>Tỉnh</Label>
+        <Label>Tỉnh{star}</Label>
         <ProvinceCombobox
           value={values.provinceId}
           onChange={(v) => onChange('provinceId', v)}
@@ -77,7 +85,7 @@ export default function ProfileContactFields({
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}schoolName`}>Trường</Label>
+        <Label htmlFor={`${idPrefix}schoolName`}>Trường{star}</Label>
         <Input
           id={`${idPrefix}schoolName`}
           value={values.schoolName}
@@ -86,9 +94,10 @@ export default function ProfileContactFields({
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}parentPhonenumber`}>Số điện thoại phụ huynh</Label>
+        <Label htmlFor={`${idPrefix}parentPhonenumber`}>Số điện thoại phụ huynh{star}</Label>
         <Input
           id={`${idPrefix}parentPhonenumber`}
+          inputMode="tel"
           value={values.parentPhonenumber}
           onChange={(e) => onChange('parentPhonenumber', e.target.value)}
           placeholder="0xxxxxxxxx"
@@ -99,11 +108,25 @@ export default function ProfileContactFields({
         <Label htmlFor={`${idPrefix}facebookLink`}>Link Facebook</Label>
         <Input
           id={`${idPrefix}facebookLink`}
-          type="url"
+          // Không dùng type="url": trình duyệt chặn submit khi thiếu https://, trước cả
+          // khi normalizeFacebookLink kịp thêm vào.
+          inputMode="url"
           value={values.facebookLink}
           onChange={(e) => onChange('facebookLink', e.target.value)}
           placeholder="https://facebook.com/..."
           maxLength={255}
+          disabled={disabled}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}birthday`}>Ngày sinh{star}</Label>
+        <Input
+          id={`${idPrefix}birthday`}
+          type="date"
+          min={BIRTHDAY_MIN}
+          max={todayISO()}
+          value={values.birthday}
+          onChange={(e) => onChange('birthday', e.target.value)}
           disabled={disabled}
         />
       </div>

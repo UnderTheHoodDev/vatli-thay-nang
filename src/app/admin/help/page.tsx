@@ -675,6 +675,14 @@ export default async function AdminHelpPage() {
             </p>
             <Shot src="ho-so/03-doi-mat-khau.png" w={1280} h={900} alt="Form đổi mật khẩu" />
           </Step>
+          <Step n={4}>
+            <p>
+              <strong>Học sinh</strong> chưa điền đủ họ tên, giới tính, tỉnh, trường, SĐT phụ huynh
+              và ngày sinh sẽ gặp popup bắt buộc cập nhật khi vào web, điền xong mới vào học được
+              (link Facebook không bắt buộc). Admin điền giúp ở trang Người dùng thì học sinh không
+              gặp popup nữa.
+            </p>
+          </Step>
         </Section>
       ),
     },

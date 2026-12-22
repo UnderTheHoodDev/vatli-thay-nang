@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -28,14 +27,13 @@ import { ActionButton } from '@/components/ui/custom';
 import { handleActionResult } from '@/lib/actions';
 import { toDateInputValue } from '@/lib/format';
 import { ROLE_OPTIONS } from '@/lib/constants';
-import { validateProfileContact } from '@/lib/validation';
+import { normalizeFacebookLink, validateProfileContact } from '@/lib/validation';
 import { adminUpdateUserAction } from '@/actions/v1/users/admin-update-user';
 import ProfileContactFields, { type ProfileContactValues } from './ProfileContactFields';
 import type { Gender, Province, Role, UserRow } from '@/types/auth';
 import type { IAdminUpdateUserPayload } from '@/types/actions/users';
 
 interface FormState extends ProfileContactValues {
-  birthday: string;
   role: Role;
 }
 
@@ -92,7 +90,7 @@ export default function EditUserDialog({ user, provinces }: Props) {
       fullName: form.fullName.trim(),
       schoolName: form.schoolName.trim(),
       parentPhonenumber: form.parentPhonenumber.trim(),
-      facebookLink: form.facebookLink.trim(),
+      facebookLink: normalizeFacebookLink(form.facebookLink),
       birthday: form.birthday || null,
       role: form.role,
     };
@@ -146,16 +144,6 @@ export default function EditUserDialog({ user, provinces }: Props) {
             disabled={pending}
             idPrefix="edit-"
           />
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-birthday">Ngày sinh</Label>
-            <Input
-              id="edit-birthday"
-              type="date"
-              value={form.birthday}
-              onChange={(e) => update('birthday', e.target.value)}
-              disabled={pending}
-            />
-          </div>
           <div className="space-y-1.5">
             <Label>Vai trò</Label>
             <Select
