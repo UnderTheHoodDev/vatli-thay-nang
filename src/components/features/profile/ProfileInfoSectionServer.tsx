@@ -13,6 +13,7 @@ export default async function ProfileInfoSectionServer({ session }: { session: S
     email: session.email,
     fullName: session.fullName ?? null,
     gender: null,
+    birthday: null,
     provinceId: null,
     province: null,
     schoolName: null,

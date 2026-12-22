@@ -12,7 +12,9 @@ export async function updateProfileAction(
   try {
     await api.patch('/api/v1/users/profile', payload);
     revalidatePath('/admin/profile');
-    revalidatePath('/dashboard/profile');
+    // Cả layout /dashboard, không chỉ trang hồ sơ: layout quyết định popup bắt buộc
+    // cập nhật thông tin còn hiện hay không.
+    revalidatePath('/dashboard', 'layout');
     return { success: true, errors: [] };
   } catch (error) {
     if (error instanceof AxiosError && error.response?.data) {

@@ -9,27 +9,18 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton } from '@/components/ui/custom';
 import { ROLE_OPTIONS, GENDER_OPTIONS } from '@/lib/constants';
-import { validateProfileContact } from '@/lib/validation';
+import { formatDate } from '@/lib/format';
+import { formToProfilePayload, profileToForm } from '@/lib/profile-form';
+import { missingStudentField, validateProfileContact } from '@/lib/validation';
 import { handleActionResult } from '@/lib/actions';
 import { updateProfileAction } from '@/actions/v1/profile/update-profile';
 import ProfileContactFields, {
   type ProfileContactValues,
 } from '@/components/features/users/ProfileContactFields';
-import type { Gender, Province } from '@/types/auth';
-import type { IUpdateProfilePayload, IUserProfile } from '@/types/actions/profile';
+import type { Province } from '@/types/auth';
+import type { IUserProfile } from '@/types/actions/profile';
 
 type FormState = ProfileContactValues;
-
-function toForm(profile: IUserProfile): FormState {
-  return {
-    fullName: profile.fullName ?? '',
-    gender: (profile.gender ?? '') as Gender | '',
-    provinceId: profile.provinceId ? String(profile.provinceId) : '',
-    schoolName: profile.schoolName ?? '',
-    parentPhonenumber: profile.parentPhonenumber ?? '',
-    facebookLink: profile.facebookLink ?? '',
-  };
-}
 
 interface Props {
   profile: IUserProfile;
@@ -37,8 +28,9 @@ interface Props {
 }
 
 export default function ProfileInfoSection({ profile, provinces }: Props) {
+  const isStudent = profile.role === 'STUDENT';
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<FormState>(() => toForm(profile));
+  const [form, setForm] = useState<FormState>(() => profileToForm(profile));
   const [pending, startTransition] = useTransition();
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -46,35 +38,27 @@ export default function ProfileInfoSection({ profile, provinces }: Props) {
   }
 
   function enterEdit() {
-    setForm(toForm(profile));
+    setForm(profileToForm(profile));
     setEditing(true);
   }
 
   function cancelEdit() {
-    setForm(toForm(profile));
+    setForm(profileToForm(profile));
     setEditing(false);
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
 
-    const error = validateProfileContact(form);
+    // Học sinh không được xoá trống ô bắt buộc, nếu không lần vào sau lại gặp popup.
+    const error = (isStudent && missingStudentField(form)) || validateProfileContact(form);
     if (error) {
       toast.error(error);
       return;
     }
 
-    const payload: IUpdateProfilePayload = {
-      fullName: form.fullName.trim(),
-      schoolName: form.schoolName.trim(),
-      parentPhonenumber: form.parentPhonenumber.trim(),
-      facebookLink: form.facebookLink.trim(),
-    };
-    if (form.gender) payload.gender = form.gender as Gender;
-    if (form.provinceId) payload.provinceId = Number(form.provinceId);
-
     startTransition(async () => {
-      const result = await updateProfileAction(payload);
+      const result = await updateProfileAction(formToProfilePayload(form));
       const ok = handleActionResult(result.errors);
       if (ok) {
         toast.success('Thay đổi thông tin cá nhân thành công');
@@ -104,6 +88,7 @@ export default function ProfileInfoSection({ profile, provinces }: Props) {
               <ViewField label="Trường" value={profile.schoolName} />
               <ViewField label="Số điện thoại phụ huynh" value={profile.parentPhonenumber} />
               <ViewField label="Link Facebook" value={profile.facebookLink} isLink />
+              <ViewField label="Ngày sinh" value={formatDate(profile.birthday, '')} />
               <ViewField label="Vai trò" value={roleLabel} />
             </dl>
             <div className="flex justify-start pt-2">
@@ -120,6 +105,7 @@ export default function ProfileInfoSection({ profile, provinces }: Props) {
               provinces={provinces}
               disabled={pending}
               idPrefix=""
+              markRequired={isStudent}
             />
             <div className="space-y-1.5">
               <Label>Vai trò</Label>
